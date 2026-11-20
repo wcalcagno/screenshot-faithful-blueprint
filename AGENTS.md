@@ -33,3 +33,4 @@ use the editor.
 - Indicator math and traffic-light rules live only in `src/lib/calidad.ts` (pure, tested in `calidad.test.ts`); screens must call it, never re-implement thresholds.
 - Business rules for incidencias (RUT block, Alta/Crítica and Cerrada requirements) are enforced by DB triggers and mirrored client-side; keep both in sync.
 - Sample data is created/removed only through the `cargar_datos_ejemplo` / `quitar_datos_ejemplo` SQL functions and flagged with `es_ejemplo`.
+- "Today" comes from `configuracion.fecha_referencia` (via `useFechaRef`/`useTablero().ref`), falling back to the system date; never call `new Date()` for business dates in screens.

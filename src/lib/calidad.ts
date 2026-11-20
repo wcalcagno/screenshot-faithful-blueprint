@@ -33,6 +33,7 @@ export interface IncidenciaLite {
   reincidente: string;
   escalada_at: string | null;
   decision_comite: string | null;
+  fecha_decision?: string | null;
   dimension: string;
 }
 
@@ -130,9 +131,16 @@ const IMPACTO_IM: Record<string, string> = {
   IM3: "Reportes y decisiones",
 };
 
-export function calcularDesdeIncidencias(codigo: string, incs: IncidenciaLite[], per: string): number | null {
+/** Fecha de corte F: último día del mes, o la fecha de referencia si cae dentro del mes en curso. */
+export function fechaCorte(per: string, ref?: string): string {
   const fin = finMes(per);
+  return ref && ref < fin ? ref : fin;
+}
+
+export function calcularDesdeIncidencias(codigo: string, incs: IncidenciaLite[], per: string, ref?: string): number | null {
+  const fin = fechaCorte(per, ref);
   const ini = inicioMes(per);
+  if (fin < ini) return null;
   const detectadas = incs.filter((i) => i.fecha_deteccion <= fin);
   if (detectadas.length === 0) return null;
   const abiertas = detectadas.filter((i) => abiertaAl(i, fin));
@@ -154,21 +162,30 @@ export function calcularDesdeIncidencias(codigo: string, incs: IncidenciaLite[],
     }
     case "PR4":
       return abiertas.filter((i) => i.fecha_compromiso && i.fecha_compromiso < fin).length;
-    case "PR5":
-      return (detectadas.filter((i) => i.reincidente === "Sí").length / detectadas.length) * 100;
-    case "GO3": {
-      const limite = restarDias(fin, 15);
-      return detectadas.filter(
-        (i) => i.estado === "Escalada" && !i.decision_comite && i.escalada_at && i.escalada_at.slice(0, 10) <= limite,
-      ).length;
+    case "PR5": {
+      const desde = restarDias(fin, 90);
+      const ventana = detectadas.filter((i) => i.fecha_deteccion > desde);
+      if (ventana.length === 0) return null;
+      return (ventana.filter((i) => i.reincidente === "Sí").length / ventana.length) * 100;
     }
+    case "GO3":
+      return escaladasSinDecision(abiertas, fin).length;
     default:
       return null;
   }
 }
 
+/** GO3: escaladas hace más de 15 días a la fecha F, aún abiertas y sin decisión a esa fecha. */
+export function escaladasSinDecision<T extends IncidenciaLite>(abiertas: T[], F: string): T[] {
+  const limite = restarDias(F, 15);
+  return abiertas.filter(
+    (i) => !!i.escalada_at && i.escalada_at.slice(0, 10) <= limite && (!i.fecha_decision || i.fecha_decision > F),
+  );
+}
+
 export function calcularMedicion(meds: MedicionLite[], unidad: string): number | null {
   if (meds.length === 0) return null;
+  if (meds.length === 1 && meds[0]!.valor !== null) return meds[0]!.valor;
   if (unidad === "n") return meds.reduce((s, m) => s + (m.valor ?? 0), 0);
   const conFraccion = meds.filter((m) => m.numerador !== null && m.denominador);
   if (conFraccion.length === meds.length) {
@@ -189,9 +206,9 @@ export function calcularCiclo(ciclo: CicloLite[], per: string, subIds: string[])
   return porSub.reduce((a, b) => a + b, 0) / porSub.length;
 }
 
-export function valorIndicador(ind: IndicadorDef, per: string, subIds: string[], d: DatosCalculo): number | null {
+export function valorIndicador(ind: IndicadorDef, per: string, subIds: string[], d: DatosCalculo, ref?: string): number | null {
   if (ind.origen === "calculado")
-    return calcularDesdeIncidencias(ind.codigo, d.incidencias.filter((i) => subIds.includes(i.subdominio_id)), per);
+    return calcularDesdeIncidencias(ind.codigo, d.incidencias.filter((i) => subIds.includes(i.subdominio_id)), per, ref);
   if (ind.origen === "ciclo") return calcularCiclo(d.ciclo, per, subIds);
   return calcularMedicion(
     d.mediciones.filter((m) => m.periodo === per && m.indicador_codigo === ind.codigo && subIds.includes(m.subdominio_id)),
@@ -199,8 +216,22 @@ export function valorIndicador(ind: IndicadorDef, per: string, subIds: string[],
   );
 }
 
-export function serieIndicador(ind: IndicadorDef, periodos: string[], subIds: string[], d: DatosCalculo) {
-  return periodos.map((p) => ({ periodo: p, valor: valorIndicador(ind, p, subIds, d) }));
+export function serieIndicador(ind: IndicadorDef, periodos: string[], subIds: string[], d: DatosCalculo, ref?: string) {
+  return periodos.map((p) => ({ periodo: p, valor: valorIndicador(ind, p, subIds, d, ref) }));
+}
+
+/** "n de N" para mediciones porcentuales con numerador y denominador. */
+export function fraccionMedicion(codigo: string, per: string, subIds: string[], d: DatosCalculo): { n: number; N: number } | null {
+  const rows = d.mediciones.filter((m) => m.periodo === per && m.indicador_codigo === codigo && subIds.includes(m.subdominio_id));
+  if (rows.length === 0 || rows.some((m) => m.numerador === null || !m.denominador)) return null;
+  return { n: rows.reduce((a, m) => a + (m.numerador ?? 0), 0), N: rows.reduce((a, m) => a + (m.denominador ?? 0), 0) };
+}
+
+/** Subdominios (de los seleccionados) que tienen alguna medición, incidencia o ciclo. */
+export function subsConDatos(subIds: string[], d: DatosCalculo): string[] {
+  return subIds.filter(
+    (s) => d.mediciones.some((m) => m.subdominio_id === s) || d.incidencias.some((i) => i.subdominio_id === s) || d.ciclo.some((c) => c.subdominio_id === s),
+  );
 }
 
 // ---------- Bandeja ----------
@@ -220,7 +251,7 @@ export function enBandeja(i: IncidenciaLite, f: FiltroBandeja, hoy: string): boo
     case "validacion":
       return i.estado === "En validación";
     case "escaladas":
-      return i.estado === "Escalada" && !i.decision_comite;
+      return i.estado === "Escalada" && !i.decision_comite && !i.fecha_decision;
     case "vencen7":
       return abierta && !!i.fecha_compromiso && i.fecha_compromiso >= hoy && i.fecha_compromiso <= en7;
   }

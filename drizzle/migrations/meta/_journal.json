@@ -8,6 +8,13 @@
       "when": 1795186739825,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795187645707,
+      "tag": "0001_demo_seed_sintetico",
+      "breakpoints": true
     }
   ]
 }

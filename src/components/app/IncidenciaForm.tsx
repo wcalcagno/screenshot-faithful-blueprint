@@ -14,7 +14,7 @@ type Campos = Record<string, string>;
 const CAMPOS_TEXTO = [
   "fecha_deteccion", "subdominio_id", "dato_elemento", "descripcion", "dimension", "fuente_sistema", "evidencia", "severidad",
   "impacto", "data_owner", "data_steward", "estado", "accion_correctiva", "responsable_accion", "fecha_compromiso",
-  "fecha_cierre", "causa_raiz", "reincidente", "observaciones", "decision_comite",
+  "fecha_cierre", "causa_raiz", "reincidente", "observaciones", "decision_comite", "fecha_decision",
 ] as const;
 
 export interface PrecargaIncidencia { subdominio_id?: string; dimension?: string }
@@ -123,6 +123,7 @@ export function IncidenciaForm({
           {txt("causa_raiz", `Causa raíz${f["estado"] === "Cerrada" ? " *" : ""}`)}
           {area("observaciones", "Observaciones")}
           {(f["estado"] === "Escalada" || f["decision_comite"]) && area("decision_comite", "Decisión del Comité")}
+          {(f["estado"] === "Escalada" || f["decision_comite"]) && txt("fecha_decision", "Fecha de decisión", "date")}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>

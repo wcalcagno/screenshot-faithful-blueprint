@@ -1,11 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { FlaskConical, LogOut } from "lucide-react";
-import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { useHayEjemplo, useMe, useRefrescar } from "@/lib/data";
+import { useHayEjemplo, useMe } from "@/lib/data";
 
 const NAV = [
   { to: "/scorecard", label: "Scorecard" },
@@ -15,6 +14,7 @@ const NAV = [
   { to: "/informe", label: "Informe mensual" },
   { to: "/indicadores", label: "Indicadores" },
   { to: "/dominios", label: "Dominios y roles" },
+  { to: "/administracion", label: "Administración" },
 ] as const;
 
 const ROL_TXT: Record<string, string> = { steward: "Data Steward", owner: "Data Owner", comite: "Comité", admin: "Administrador" };
@@ -24,19 +24,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: hayEjemplo } = useHayEjemplo();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const refrescar = useRefrescar();
 
   async function salir() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
-  }
-  async function quitarEjemplo() {
-    const { error } = await supabase.rpc("quitar_datos_ejemplo");
-    if (error) { toast.error(error.message); return; }
-    toast.success("Datos de ejemplo eliminados");
-    refrescar();
   }
 
   return (
@@ -72,11 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {hayEjemplo && (
-        <div className="no-print border-b bg-warn-soft">
+        <div className="no-print sticky top-0 z-40 border-b bg-warn-soft">
           <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-2 text-sm text-foreground">
             <span className="flex items-center gap-2"><FlaskConical className="h-4 w-4 text-warn" aria-hidden />
-              <b>Datos de ejemplo activos.</b> Los valores e incidencias marcados son ficticios.</span>
-            {me?.isAdmin && <Button size="sm" variant="outline" onClick={quitarEjemplo}>Quitar datos de ejemplo</Button>}
+              <b>Datos de ejemplo para demostración. No corresponden a información real de Hogar de Cristo.</b></span>
           </div>
         </div>
       )}

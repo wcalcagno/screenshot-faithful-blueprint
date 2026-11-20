@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageHeader } from "@/components/app/AppShell";
 import { FiltroMes, FiltroSub } from "@/components/app/Filtros";
 import { EstadoPill, Variacion } from "@/components/app/Estado";
-import { fmtFecha, fmtMeta, fmtNum, fmtPeriodo, periodoDe, PERSPECTIVAS, semaforo, sumarMeses, valorIndicador, variacion } from "@/lib/calidad";
+import { escaladasSinDecision, fechaCorte, fmtFecha, fmtMeta, fmtNum, fmtPeriodo, PERSPECTIVAS, semaforo, sumarMeses, valorIndicador, variacion } from "@/lib/calidad";
 import { resolverSubs, useTablero } from "@/lib/useTablero";
 
 interface Busqueda { per?: string; sub?: string }
@@ -21,20 +21,22 @@ export const Route = createFileRoute("/_authenticated/informe")({
 function Informe() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/informe" });
-  const periodo = search.per ?? periodoDe(new Date());
+  const { cargando, dominios, indicadores, datos, incidencias, me, ref, periodoRef } = useTablero();
+  const periodo = search.per ?? periodoRef;
   const sub = search.sub ?? "todos";
-  const { cargando, dominios, indicadores, datos, incidencias, me } = useTablero();
   if (cargando) return <p className="text-muted-foreground">Cargando…</p>;
   const subs = resolverSubs(sub, dominios, me?.subdominios ?? []);
   const nombreSub = (id: string) => dominios.find((d) => d.id === id)?.subdominio ?? "";
   const filas = indicadores.map((ind) => {
-    const v = valorIndicador(ind, periodo, subs, datos);
-    const a = valorIndicador(ind, sumarMeses(periodo, -1), subs, datos);
+    const v = valorIndicador(ind, periodo, subs, datos, ref);
+    const a = valorIndicador(ind, sumarMeses(periodo, -1), subs, datos, ref);
     return { ind, v, est: semaforo(v, ind), varr: variacion(v, a, ind.sentido) };
   });
   const rojos = filas.filter((f) => f.est === "rojo");
-  const escaladas = incidencias.filter((i) => subs.includes(i.subdominio_id) && i.estado === "Escalada");
-  const pendientes = escaladas.filter((i) => !i.decision_comite);
+  const F = fechaCorte(periodo, ref);
+  const escaladas = incidencias.filter((i) => subs.includes(i.subdominio_id) && !!i.escalada_at && i.escalada_at.slice(0, 10) <= F && (!i.fecha_cierre || i.fecha_cierre > F));
+  const pendientes = escaladas.filter((i) => !i.fecha_decision || i.fecha_decision > F);
+  const vencidasGO3 = new Set(escaladasSinDecision(escaladas, F).map((i) => i.id));
   const alcance = sub === "todos" ? "Todos los subdominios" : sub === "mis" ? "Mis subdominios" : nombreSub(sub);
 
   return (
@@ -50,7 +52,7 @@ function Informe() {
         <header className="border-b pb-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Hogar de Cristo · Gobierno de Datos</p>
           <h1 className="text-2xl font-bold text-foreground">Informe de Calidad de Datos — {fmtPeriodo(periodo, true)}</h1>
-          <p className="text-sm text-muted-foreground">{alcance} · {filas.filter((f) => f.est === "verde").length} de {filas.length} indicadores en meta · Emitido el {fmtFecha(new Date().toISOString())}</p>
+          <p className="text-sm text-muted-foreground">{alcance} · {filas.filter((f) => f.est === "verde").length} de {filas.length} indicadores en meta · Fecha de referencia {fmtFecha(ref)}</p>
         </header>
 
         {PERSPECTIVAS.map((p) => (
@@ -93,7 +95,7 @@ function Informe() {
                   <TableRow key={i.id}>
                     <TableCell className="font-semibold">{i.id}</TableCell><TableCell>{nombreSub(i.subdominio_id)}</TableCell>
                     <TableCell>{i.descripcion}</TableCell><TableCell>{i.severidad}</TableCell>
-                    <TableCell>{fmtFecha(i.escalada_at)}</TableCell><TableCell>{i.decision_comite ?? "Pendiente"}</TableCell>
+                    <TableCell>{fmtFecha(i.escalada_at)}</TableCell><TableCell>{i.fecha_decision ? `${fmtFecha(i.fecha_decision)}: ${i.decision_comite ?? ""}` : vencidasGO3.has(i.id) ? "Pendiente, más de 15 días" : "Pendiente"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

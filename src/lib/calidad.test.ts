@@ -54,3 +54,23 @@ describe("reglas de incidencia", () => {
   it("Cerrada exige fecha de cierre y causa raíz", () =>
     expect(validarIncidencia({ severidad: "Baja", estado: "Cerrada", fecha_cierre: "2026-01-01" })).toMatch(/causa raíz/));
 });
+
+describe("fecha de referencia y reglas demo", () => {
+  const inc = (o: Partial<IncidenciaLite>): IncidenciaLite => ({ ...base, ...o });
+  it("el mes en curso se corta en la fecha de referencia", () => {
+    const i = inc({ fecha_deteccion: "2026-11-25", fecha_compromiso: null });
+    expect(calcularDesdeIncidencias("IM1", [base, i], "2026-11", "2026-11-20")).toBe(1);
+  });
+  it("PR5 usa los últimos 90 días", () => {
+    const a = inc({ fecha_deteccion: "2026-08-21", reincidente: "Sí", fecha_cierre: "2026-09-01" });
+    const b = inc({ fecha_deteccion: "2026-10-01", reincidente: "Sí", fecha_cierre: "2026-10-05" });
+    const c = inc({ fecha_deteccion: "2026-11-01", fecha_cierre: "2026-11-02" });
+    expect(calcularDesdeIncidencias("PR5", [a, b, c], "2026-11", "2026-11-20")).toBe(50);
+  });
+  it("GO3 excluye las que ya tienen decisión a la fecha y las escaladas hace menos de 15 días", () => {
+    const conDecision = inc({ fecha_deteccion: "2026-08-11", escalada_at: "2026-08-25", fecha_decision: "2026-09-15", fecha_compromiso: null });
+    const sinDecision = inc({ fecha_deteccion: "2026-09-29", escalada_at: "2026-10-16", fecha_compromiso: null });
+    const reciente = inc({ fecha_deteccion: "2026-11-05", escalada_at: "2026-11-10", fecha_compromiso: null });
+    expect(calcularDesdeIncidencias("GO3", [conDecision, sinDecision, reciente], "2026-11", "2026-11-20")).toBe(1);
+  });
+});

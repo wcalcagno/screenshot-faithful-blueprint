@@ -1,9 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { AlarmClock, AlertOctagon, CalendarClock, FileCheck2, Gavel, Database } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
+import { AlarmClock, AlertOctagon, CalendarClock, FileCheck2, Gavel } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PageHeader } from "@/components/app/AppShell";
@@ -11,8 +8,7 @@ import { FiltroMes, FiltroSub } from "@/components/app/Filtros";
 import { IndicadorCard } from "@/components/app/IndicadorCard";
 import { IndicadorPanel } from "@/components/app/IndicadorPanel";
 import { IncidenciaForm, type PrecargaIncidencia } from "@/components/app/IncidenciaForm";
-import { enBandeja, periodoDe, PERSPECTIVAS, semaforo, serieIndicador, ultimosPeriodos, type FiltroBandeja, type IndicadorDef } from "@/lib/calidad";
-import { hoyISO, useHayEjemplo, useRefrescar } from "@/lib/data";
+import { enBandeja, escaladasSinDecision, abiertaAl, fechaCorte, fmtFecha, fraccionMedicion, PERSPECTIVAS, semaforo, serieIndicador, subsConDatos, ultimosPeriodos, type FiltroBandeja, type IndicadorDef } from "@/lib/calidad";
 import { resolverSubs, useTablero } from "@/lib/useTablero";
 
 interface Busqueda { sub?: string; per?: string; n?: number }
@@ -38,46 +34,43 @@ const BANDEJA: { id: FiltroBandeja; label: string; Icon: typeof AlarmClock }[] =
 function Scorecard() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/scorecard" });
-  const { cargando, error, datos, dominios, indicadores, incidencias, me } = useTablero();
-  const { data: hayEjemplo } = useHayEjemplo();
-  const refrescar = useRefrescar();
+  const { cargando, error, datos, dominios, indicadores, incidencias, me, ref, periodoRef } = useTablero();
   const [abierto, setAbierto] = useState<IndicadorDef | null>(null);
   const [form, setForm] = useState<PrecargaIncidencia | null>(null);
-  const [cargandoEj, setCargandoEj] = useState(false);
 
   const subFiltro = search.sub ?? (me?.subdominios.length ? "mis" : "todos");
-  const periodo = search.per ?? periodoDe(new Date());
+  const periodo = search.per ?? periodoRef;
   const n = search.n ?? 6;
   const subs = resolverSubs(subFiltro, dominios, me?.subdominios ?? []);
   const periodos = ultimosPeriodos(periodo, n);
-  const hoy = hoyISO();
+  const hoy = ref;
 
   const series = useMemo(() => {
     const m = new Map<string, { periodo: string; valor: number | null }[]>();
-    for (const ind of indicadores) m.set(ind.codigo, serieIndicador(ind, periodos, subs, datos));
+    for (const ind of indicadores) m.set(ind.codigo, serieIndicador(ind, periodos, subs, datos, ref));
     return m;
-  }, [indicadores, periodos.join(), subs.join(), datos]);
+  }, [indicadores, periodos.join(), subs.join(), datos, ref]);
 
   const enMeta = (lista: IndicadorDef[]) =>
     lista.filter((i) => semaforo(series.get(i.codigo)?.at(-1)?.valor ?? null, i) === "verde").length;
 
   const incsSubs = incidencias.filter((i) => subs.includes(i.subdominio_id));
 
-  async function cargarEjemplo() {
-    setCargandoEj(true);
-    const { error } = await supabase.rpc("cargar_datos_ejemplo");
-    setCargandoEj(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Datos de ejemplo cargados");
-    refrescar();
-  }
+  const conDatos = subsConDatos(subs, datos);
+  const F = fechaCorte(periodo, ref);
+  const notaGO3 = (() => {
+    const esc = incsSubs.filter((i) => i.escalada_at && i.escalada_at.slice(0, 10) <= F && abiertaAl(i, F));
+    if (esc.length === 0) return undefined;
+    const sin = new Set(escaladasSinDecision(esc, F).map((i) => i.id));
+    return esc.map((i) => `${i.id} ${sin.has(i.id) ? "(sin decisión > 15 días)" : i.fecha_decision && i.fecha_decision <= F ? `(decisión ${fmtFecha(i.fecha_decision)})` : "(escalada reciente)"}`).join(" · ");
+  })();
 
   if (cargando) return <p className="text-muted-foreground">Cargando tablero…</p>;
   if (error) return <p className="text-destructive">No se pudo cargar el tablero: {error.message}</p>;
 
   return (
     <div>
-      <PageHeader title="Scorecard de calidad de datos" subtitle={`${enMeta(indicadores)} de ${indicadores.length} indicadores en meta`}>
+      <PageHeader title="Scorecard de calidad de datos" subtitle={`${enMeta(indicadores)} de ${indicadores.length} indicadores en meta · ${conDatos.length} de ${subs.length} subdominios con datos · Fecha de referencia ${fmtFecha(ref)}`}>
         <FiltroSub value={subFiltro} onChange={(v) => navigate({ search: (p) => ({ ...p, sub: v }) })} dominios={dominios} />
         <FiltroMes value={periodo} onChange={(v) => navigate({ search: (p) => ({ ...p, per: v }) })} />
         <div className="space-y-1">
@@ -87,9 +80,6 @@ function Scorecard() {
             <ToggleGroupItem value="12">12 meses</ToggleGroupItem>
           </ToggleGroup>
         </div>
-        {me?.isAdmin && !hayEjemplo && (
-          <Button variant="outline" onClick={cargarEjemplo} disabled={cargandoEj}><Database className="h-4 w-4" />{cargandoEj ? "Cargando…" : "Cargar datos de ejemplo"}</Button>
-        )}
       </PageHeader>
 
       <section aria-label="Mi bandeja de hoy" className="mb-8 rounded-lg border bg-card p-4">
@@ -127,7 +117,9 @@ function Scorecard() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {lista.map((ind) => (
-                  <IndicadorCard key={ind.codigo} ind={ind} serie={series.get(ind.codigo) ?? []} onClick={() => setAbierto(ind)} />
+                  <IndicadorCard key={ind.codigo} ind={ind} serie={series.get(ind.codigo) ?? []} onClick={() => setAbierto(ind)}
+                    fraccion={ind.origen === "medicion" ? fraccionMedicion(ind.codigo, periodo, subs, datos) : null}
+                    {...(ind.codigo === "GO3" && notaGO3 ? { nota: notaGO3 } : {})} />
                 ))}
               </div>
             </section>
@@ -138,7 +130,7 @@ function Scorecard() {
 
       <IndicadorPanel
         ind={abierto} onClose={() => setAbierto(null)} periodo={periodo} subs={subs} dominios={dominios}
-        datos={datos} incidencias={incidencias}
+        datos={datos} incidencias={incidencias} fechaRef={ref}
         onRegistrarIncidencia={(sub, dim) => setForm({ ...(sub ? { subdominio_id: sub } : {}), dimension: dim })}
       />
       <IncidenciaForm open={!!form} onOpenChange={(o) => !o && setForm(null)} precarga={form ?? {}} />

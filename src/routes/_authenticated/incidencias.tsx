@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/app/AppShell";
 import { FiltroSub } from "@/components/app/Filtros";
 import { IncidenciaForm } from "@/components/app/IncidenciaForm";
 import { DIMENSIONES, enBandeja, ESTADOS_INC, fmtFecha, SEVERIDADES, type FiltroBandeja } from "@/lib/calidad";
-import { hoyISO, type Incidencia } from "@/lib/data";
+import type { Incidencia } from "@/lib/data";
 import { resolverSubs, useTablero } from "@/lib/useTablero";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export const COLUMNAS_PLANTILLA: [keyof Incidencia | "subdominio", string][] = [
 function Incidencias() {
   const { bandeja } = Route.useSearch();
   const navigate = useNavigate({ from: "/incidencias" });
-  const { cargando, dominios, incidencias, me } = useTablero();
+  const { cargando, dominios, incidencias, me, ref } = useTablero();
   const [sub, setSub] = useState("todos");
   const [estado, setEstado] = useState("todos");
   const [sev, setSev] = useState("todos");
@@ -49,7 +49,7 @@ function Incidencias() {
   const [soloVencidas, setSoloVencidas] = useState(false);
   const [editando, setEditando] = useState<Incidencia | null>(null);
   const [nueva, setNueva] = useState(false);
-  const hoy = hoyISO();
+  const hoy = ref;
   const subs = resolverSubs(sub, dominios, me?.subdominios ?? []);
   const nombreSub = (id: string) => dominios.find((d) => d.id === id)?.subdominio ?? "";
 

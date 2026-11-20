@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  abiertaAl, finMes, fmtFecha, fmtMeta, fmtNum, fmtPeriodo, semaforo, serieIndicador, ultimosPeriodos, valorIndicador,
+  abiertaAl, fechaCorte, fmtFecha, fmtMeta, fmtNum, fmtPeriodo, semaforo, serieIndicador, ultimosPeriodos, valorIndicador,
   type DatosCalculo, type IndicadorDef,
 } from "@/lib/calidad";
 import type { Dominio, Incidencia } from "@/lib/data";
@@ -12,29 +12,30 @@ import { ESTADO_INFO, EstadoPill } from "./Estado";
 
 const IMP: Record<string, string> = { IM1: "Personas atendidas", IM2: "Donantes y recaudación", IM3: "Reportes y decisiones" };
 
-export function relacionadas(ind: IndicadorDef, incs: Incidencia[], subs: string[], per: string): Incidencia[] {
-  const fin = finMes(per);
+export function relacionadas(ind: IndicadorDef, incs: Incidencia[], subs: string[], per: string, ref?: string): Incidencia[] {
+  const fin = fechaCorte(per, ref);
   return incs.filter((i) => {
     if (!subs.includes(i.subdominio_id)) return false;
     if (IMP[ind.codigo]) return i.impacto === IMP[ind.codigo] && abiertaAl(i, fin);
     if (ind.dimension && ind.dimension !== "Otro") return i.dimension === ind.dimension;
     if (ind.codigo === "PR2") return i.severidad === "Crítica" && abiertaAl(i, fin);
     if (ind.codigo === "PR4") return abiertaAl(i, fin) && !!i.fecha_compromiso && i.fecha_compromiso < fin;
-    if (ind.codigo === "GO3") return i.estado === "Escalada" && !i.decision_comite;
+    if (ind.codigo === "GO3") return !!i.escalada_at && i.escalada_at.slice(0, 10) <= fin;
     if (ind.codigo === "PR5") return i.reincidente === "Sí";
     return abiertaAl(i, fin);
   });
 }
 
 export function IndicadorPanel({
-  ind, onClose, periodo, subs, dominios, datos, incidencias, onRegistrarIncidencia,
+  ind, onClose, periodo, subs, dominios, datos, incidencias, onRegistrarIncidencia, fechaRef,
 }: {
+  fechaRef?: string;
   ind: IndicadorDef | null; onClose: () => void; periodo: string; subs: string[]; dominios: Dominio[];
   datos: DatosCalculo; incidencias: Incidencia[]; onRegistrarIncidencia: (subId: string | undefined, dim: string) => void;
 }) {
   if (!ind) return null;
-  const serie = serieIndicador(ind, ultimosPeriodos(periodo, 12), subs, datos).map((p) => ({ ...p, label: fmtPeriodo(p.periodo) }));
-  const rel = relacionadas(ind, incidencias, subs, periodo).slice(0, 12);
+  const serie = serieIndicador(ind, ultimosPeriodos(periodo, 12), subs, datos, fechaRef).map((p) => ({ ...p, label: fmtPeriodo(p.periodo) }));
+  const rel = relacionadas(ind, incidencias, subs, periodo, fechaRef).slice(0, 12);
   const color = ESTADO_INFO[semaforo(serie[serie.length - 1]?.valor ?? null, ind)].color;
   return (
     <Sheet open={!!ind} onOpenChange={(o) => !o && onClose()}>
@@ -61,7 +62,7 @@ export function IndicadorPanel({
           <TableHeader><TableRow><TableHead>Subdominio</TableHead><TableHead>Valor</TableHead><TableHead>Estado</TableHead></TableRow></TableHeader>
           <TableBody>
             {dominios.filter((d) => subs.includes(d.id)).map((d) => {
-              const v = valorIndicador(ind, periodo, [d.id], datos);
+              const v = valorIndicador(ind, periodo, [d.id], datos, fechaRef);
               return (
                 <TableRow key={d.id}>
                   <TableCell>{d.subdominio}</TableCell>
@@ -79,7 +80,7 @@ export function IndicadorPanel({
             {rel.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-2 px-3 py-2">
                 <span><b>{i.id}</b> · {i.descripcion.slice(0, 70)}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{i.estado} · {fmtFecha(i.fecha_deteccion)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{i.estado} · {fmtFecha(i.fecha_deteccion)}{ind.codigo === "GO3" && (i.fecha_decision ? ` · Decisión ${fmtFecha(i.fecha_decision)}` : " · Sin decisión")}</span>
               </li>
             ))}
           </ul>

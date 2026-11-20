@@ -6,8 +6,9 @@ import { ESTADO_INFO, EstadoPill, Variacion } from "./Estado";
 import { cn } from "@/lib/utils";
 
 export function IndicadorCard({
-  ind, serie, onClick,
-}: { ind: IndicadorDef; serie: { periodo: string; valor: number | null }[]; onClick: () => void }) {
+  ind, serie, onClick, fraccion, nota,
+}: { ind: IndicadorDef; serie: { periodo: string; valor: number | null }[]; onClick: () => void; fraccion?: { n: number; N: number } | null; nota?: string }) {
+  const conDatos = serie.some((p) => p.valor !== null);
   const actual = serie[serie.length - 1]?.valor ?? null;
   const anterior = serie[serie.length - 2]?.valor ?? null;
   const est = semaforo(actual, ind);
@@ -47,8 +48,9 @@ export function IndicadorCard({
         <div>
           <div className="text-3xl font-bold tabular-nums text-foreground">{fmtNum(actual, ind.unidad)}</div>
           <div className="text-xs text-muted-foreground">Meta: {fmtMeta(ind)}{ind.sugerido ? "*" : ""}</div>
+          {fraccion && <div className="text-xs text-muted-foreground">{fmtNum(fraccion.n, "n")} de {fmtNum(fraccion.N, "n")}</div>}
         </div>
-        <div className="h-12 w-28">
+        {conDatos && <div className="h-12 w-28">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={serie} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
               <YAxis hide domain={["auto", "auto"]} />
@@ -63,8 +65,9 @@ export function IndicadorCard({
               />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </div>}
       </div>
+      {nota && <p className="mt-2 rounded bg-muted px-2 py-1 text-xs text-foreground">{nota}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <EstadoPill estado={est} />
         <Variacion delta={v.delta} mejora={v.mejora} unidad={ind.unidad} />

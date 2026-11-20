@@ -81,6 +81,24 @@ export type Database = {
           },
         ]
       }
+      configuracion: {
+        Row: {
+          fecha_referencia: string | null
+          id: number
+          modo_demo: boolean
+        }
+        Insert: {
+          fecha_referencia?: string | null
+          id?: number
+          modo_demo?: boolean
+        }
+        Update: {
+          fecha_referencia?: string | null
+          id?: number
+          modo_demo?: boolean
+        }
+        Relationships: []
+      }
       dominios: {
         Row: {
           dominio: string
@@ -155,6 +173,7 @@ export type Database = {
           evidencia: string | null
           fecha_cierre: string | null
           fecha_compromiso: string | null
+          fecha_decision: string | null
           fecha_deteccion: string
           fuente_sistema: string | null
           id: string
@@ -182,6 +201,7 @@ export type Database = {
           evidencia?: string | null
           fecha_cierre?: string | null
           fecha_compromiso?: string | null
+          fecha_decision?: string | null
           fecha_deteccion?: string
           fuente_sistema?: string | null
           id?: string
@@ -209,6 +229,7 @@ export type Database = {
           evidencia?: string | null
           fecha_cierre?: string | null
           fecha_compromiso?: string | null
+          fecha_decision?: string | null
           fecha_deteccion?: string
           fuente_sistema?: string | null
           id?: string

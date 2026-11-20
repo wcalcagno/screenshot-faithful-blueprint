@@ -99,6 +99,22 @@ export function useHayEjemplo() {
   });
 }
 
+export function useConfig() {
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: async () => {
+      const { data } = await supabase.from("configuracion").select("*").eq("id", 1).maybeSingle();
+      return data ?? { id: 1, modo_demo: false, fecha_referencia: null as string | null };
+    },
+  });
+}
+
+/** Fecha de referencia ("hoy") configurable; por defecto la fecha del sistema. */
+export function useFechaRef(): string {
+  const { data } = useConfig();
+  return data?.fecha_referencia ?? hoyISO();
+}
+
 export function useRefrescar() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries();

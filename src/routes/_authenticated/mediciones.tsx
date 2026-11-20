@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageHeader } from "@/components/app/AppShell";
 import { FiltroMes } from "@/components/app/Filtros";
 import { EstadoPill } from "@/components/app/Estado";
-import { contieneRut, fmtMeta, fmtNum, periodoDe, RUT_MENSAJE, semaforo, type IndicadorDef } from "@/lib/calidad";
+import { contieneRut, fmtMeta, fmtNum, RUT_MENSAJE, semaforo, type IndicadorDef } from "@/lib/calidad";
 import { useRefrescar } from "@/lib/data";
 import { useTablero } from "@/lib/useTablero";
 
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/_authenticated/mediciones")({
 function Mediciones() {
   const { per } = Route.useSearch();
   const navigate = useNavigate({ from: "/mediciones" });
-  const periodo = per ?? periodoDe(new Date());
-  const { cargando, dominios, indicadores, datos, me } = useTablero();
+  const { cargando, dominios, indicadores, datos, me, periodoRef } = useTablero();
+  const periodo = per ?? periodoRef;
   const [sub, setSub] = useState<string>("");
   useEffect(() => {
     if (!sub && dominios.length) setSub(me?.subdominios[0] ?? dominios[0]!.id);

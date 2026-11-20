@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdministracionRouteImport } from './routes/_authenticated/administracion'
 import { Route as AuthenticatedCicloRouteImport } from './routes/_authenticated/ciclo'
 import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
 import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
@@ -34,6 +35,12 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdministracionRoute =
+  AuthenticatedAdministracionRouteImport.update({
+    id: '/administracion',
+    path: '/administracion',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCicloRoute = AuthenticatedCicloRouteImport.update({
   id: '/ciclo',
   path: '/ciclo',
@@ -75,6 +82,7 @@ const AuthenticatedScorecardRoute = AuthenticatedScorecardRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/administracion': typeof AuthenticatedAdministracionRoute
   '/ciclo': typeof AuthenticatedCicloRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -86,6 +94,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/administracion': typeof AuthenticatedAdministracionRoute
   '/ciclo': typeof AuthenticatedCicloRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -99,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/administracion': typeof AuthenticatedAdministracionRoute
   '/_authenticated/ciclo': typeof AuthenticatedCicloRoute
   '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
   '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/administracion'
     | '/ciclo'
     | '/dominios'
     | '/incidencias'
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/administracion'
     | '/ciclo'
     | '/dominios'
     | '/incidencias'
@@ -135,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/administracion'
     | '/_authenticated/ciclo'
     | '/_authenticated/dominios'
     | '/_authenticated/incidencias'
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/administracion': {
+      id: '/_authenticated/administracion'
+      path: '/administracion'
+      fullPath: '/administracion'
+      preLoaderRoute: typeof AuthenticatedAdministracionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/ciclo': {
       id: '/_authenticated/ciclo'
@@ -226,6 +246,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdministracionRoute: typeof AuthenticatedAdministracionRoute
   AuthenticatedCicloRoute: typeof AuthenticatedCicloRoute
   AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
   AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
@@ -236,6 +257,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdministracionRoute: AuthenticatedAdministracionRoute,
   AuthenticatedCicloRoute: AuthenticatedCicloRoute,
   AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
   AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,

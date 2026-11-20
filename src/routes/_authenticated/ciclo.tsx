@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/app/AppShell";
 import { FiltroMes } from "@/components/app/Filtros";
-import { fmtFecha, fmtNum, PASOS, periodoDe } from "@/lib/calidad";
+import { fmtFecha, fmtNum, PASOS } from "@/lib/calidad";
 import { hoyISO, useRefrescar } from "@/lib/data";
 import { useTablero } from "@/lib/useTablero";
 
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/_authenticated/ciclo")({
 function Ciclo() {
   const { per } = Route.useSearch();
   const navigate = useNavigate({ from: "/ciclo" });
-  const periodo = per ?? periodoDe(new Date());
-  const { cargando, dominios, datos, me } = useTablero();
+  const { cargando, dominios, datos, me, periodoRef } = useTablero();
+  const periodo = per ?? periodoRef;
   const refrescar = useRefrescar();
 
   async function marcar(sub: string, paso: string, completado: boolean) {
