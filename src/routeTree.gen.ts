@@ -10,33 +10,144 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedCicloRouteImport } from './routes/_authenticated/ciclo'
+import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
+import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
+import { Route as AuthenticatedIndicadoresRouteImport } from './routes/_authenticated/indicadores'
+import { Route as AuthenticatedInformeRouteImport } from './routes/_authenticated/informe'
+import { Route as AuthenticatedMedicionesRouteImport } from './routes/_authenticated/mediciones'
+import { Route as AuthenticatedScorecardRouteImport } from './routes/_authenticated/scorecard'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCicloRoute = AuthenticatedCicloRouteImport.update({
+  id: '/ciclo',
+  path: '/ciclo',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDominiosRoute = AuthenticatedDominiosRouteImport.update({
+  id: '/dominios',
+  path: '/dominios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIncidenciasRoute =
+  AuthenticatedIncidenciasRouteImport.update({
+    id: '/incidencias',
+    path: '/incidencias',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedIndicadoresRoute =
+  AuthenticatedIndicadoresRouteImport.update({
+    id: '/indicadores',
+    path: '/indicadores',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInformeRoute = AuthenticatedInformeRouteImport.update({
+  id: '/informe',
+  path: '/informe',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMedicionesRoute = AuthenticatedMedicionesRouteImport.update({
+  id: '/mediciones',
+  path: '/mediciones',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedScorecardRoute = AuthenticatedScorecardRouteImport.update({
+  id: '/scorecard',
+  path: '/scorecard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/ciclo': typeof AuthenticatedCicloRoute
+  '/dominios': typeof AuthenticatedDominiosRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/indicadores': typeof AuthenticatedIndicadoresRoute
+  '/informe': typeof AuthenticatedInformeRoute
+  '/mediciones': typeof AuthenticatedMedicionesRoute
+  '/scorecard': typeof AuthenticatedScorecardRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/ciclo': typeof AuthenticatedCicloRoute
+  '/dominios': typeof AuthenticatedDominiosRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/indicadores': typeof AuthenticatedIndicadoresRoute
+  '/informe': typeof AuthenticatedInformeRoute
+  '/mediciones': typeof AuthenticatedMedicionesRoute
+  '/scorecard': typeof AuthenticatedScorecardRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/ciclo': typeof AuthenticatedCicloRoute
+  '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
+  '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
+  '/_authenticated/indicadores': typeof AuthenticatedIndicadoresRoute
+  '/_authenticated/informe': typeof AuthenticatedInformeRoute
+  '/_authenticated/mediciones': typeof AuthenticatedMedicionesRoute
+  '/_authenticated/scorecard': typeof AuthenticatedScorecardRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/ciclo'
+    | '/dominios'
+    | '/incidencias'
+    | '/indicadores'
+    | '/informe'
+    | '/mediciones'
+    | '/scorecard'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/ciclo'
+    | '/dominios'
+    | '/incidencias'
+    | '/indicadores'
+    | '/informe'
+    | '/mediciones'
+    | '/scorecard'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/ciclo'
+    | '/_authenticated/dominios'
+    | '/_authenticated/incidencias'
+    | '/_authenticated/indicadores'
+    | '/_authenticated/informe'
+    | '/_authenticated/mediciones'
+    | '/_authenticated/scorecard'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +159,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/ciclo': {
+      id: '/_authenticated/ciclo'
+      path: '/ciclo'
+      fullPath: '/ciclo'
+      preLoaderRoute: typeof AuthenticatedCicloRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dominios': {
+      id: '/_authenticated/dominios'
+      path: '/dominios'
+      fullPath: '/dominios'
+      preLoaderRoute: typeof AuthenticatedDominiosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/incidencias': {
+      id: '/_authenticated/incidencias'
+      path: '/incidencias'
+      fullPath: '/incidencias'
+      preLoaderRoute: typeof AuthenticatedIncidenciasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/indicadores': {
+      id: '/_authenticated/indicadores'
+      path: '/indicadores'
+      fullPath: '/indicadores'
+      preLoaderRoute: typeof AuthenticatedIndicadoresRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/informe': {
+      id: '/_authenticated/informe'
+      path: '/informe'
+      fullPath: '/informe'
+      preLoaderRoute: typeof AuthenticatedInformeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mediciones': {
+      id: '/_authenticated/mediciones'
+      path: '/mediciones'
+      fullPath: '/mediciones'
+      preLoaderRoute: typeof AuthenticatedMedicionesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/scorecard': {
+      id: '/_authenticated/scorecard'
+      path: '/scorecard'
+      fullPath: '/scorecard'
+      preLoaderRoute: typeof AuthenticatedScorecardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCicloRoute: typeof AuthenticatedCicloRoute
+  AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
+  AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
+  AuthenticatedIndicadoresRoute: typeof AuthenticatedIndicadoresRoute
+  AuthenticatedInformeRoute: typeof AuthenticatedInformeRoute
+  AuthenticatedMedicionesRoute: typeof AuthenticatedMedicionesRoute
+  AuthenticatedScorecardRoute: typeof AuthenticatedScorecardRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCicloRoute: AuthenticatedCicloRoute,
+  AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
+  AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,
+  AuthenticatedIndicadoresRoute: AuthenticatedIndicadoresRoute,
+  AuthenticatedInformeRoute: AuthenticatedInformeRoute,
+  AuthenticatedMedicionesRoute: AuthenticatedMedicionesRoute,
+  AuthenticatedScorecardRoute: AuthenticatedScorecardRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
