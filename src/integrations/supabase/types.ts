@@ -409,6 +409,7 @@ export type Database = {
       can_read_sub: { Args: { _sub: string }; Returns: boolean }
       cargar_datos_ejemplo: { Args: never; Returns: undefined }
       contiene_rut: { Args: { t: string }; Returns: boolean }
+      has_any_role: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

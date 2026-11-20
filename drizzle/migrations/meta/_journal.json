@@ -15,6 +15,13 @@
       "when": 1795187645707,
       "tag": "0001_demo_seed_sintetico",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795187954142,
+      "tag": "0002_restrict_reference_reads",
+      "breakpoints": true
     }
   ]
 }
