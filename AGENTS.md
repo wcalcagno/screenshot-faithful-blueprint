@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Indicator math and traffic-light rules live only in `src/lib/calidad.ts` (pure, tested in `calidad.test.ts`); screens must call it, never re-implement thresholds.
+- Business rules for incidencias (RUT block, Alta/Crítica and Cerrada requirements) are enforced by DB triggers and mirrored client-side; keep both in sync.
+- Sample data is created/removed only through the `cargar_datos_ejemplo` / `quitar_datos_ejemplo` SQL functions and flagged with `es_ejemplo`.
